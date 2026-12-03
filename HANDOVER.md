@@ -1,5 +1,34 @@
 # HANDOVER
 
+## RESUME HERE (written 2026-12-02 by the main session; the orchestrator folds this into the sections below and deletes it)
+- **T4.5.1a is DONE:** commit 7b6c82c, pushed. CI run 45782629410 was green, including every new docker step:
+  - PID 1 runs as uid/gid 10001 with CapEff 0.
+  - A root-owned bind mount at /data is chowned to 10001 and /healthz returns 200.
+  - `--user 10001:10001` with a named volume also returns 200.
+  - TODO.md and the "Next 3 tasks" below are not yet updated for this.
+- **The user's answers to the four T4.5.2 questions (2026-11-26):**
+  1. **Yes, create the Render service + 10 GB disk** (≈ $10/mo).
+  2. **D7 = A:** Stripe test mode first.
+  3. **Region = Oregon** (no render.yaml change).
+  4. **The Render GitHub App has access** to the repo.
+- **Stripe progress (2026-12-02):**
+  - The Stripe CLI 1.55.17 is installed globally from npm (`@stripe/cli`, the official package), and `stripe agent setup` installed the Claude Code plugin `stripe@anthropic-plugin-directory`. Its `stripe_implementation_planner` MCP tool loads only in a NEW session.
+  - The user started `stripe login`, a device flow that ends with `stripe login --complete-device`. Completion was not confirmed.
+  - The user pasted test-mode publishable and secret keys into the chat transcript. They were NOT written anywhere. The user was told to **roll the `sk_test_` key** in the Dashboard after setup. Never use or record it.
+  - The app on Render gets a **restricted `rk_test_` key** (Checkout Sessions: Read only), created in the Dashboard. The API cannot create restricted keys.
+- **Next steps, in order:**
+  1. In the new session (started from /mnt/d/exit_archive), run `stripe_implementation_planner` with this business context:
+     - a one-time $49 purchase through a Stripe Payment Link;
+     - the redirect goes to `/start?session_id={CHECKOUT_SESSION_ID}`;
+     - the server verifies the Checkout Session with a restricted key before it accepts a Harvest token;
+     - no webhooks, no customer accounts;
+     - see `src/exit_archive/web/payments.py` and PLAN.md.
+     Then review the existing integration against the plan and send any change through the pipeline. Do NOT build a second integration.
+  2. Make sure `stripe login` is complete. With the user's OK, create the test product ($49 one-off) and the Payment Link with the CLI, or the user does it in the Dashboard.
+  3. The user creates the `rk_test_` key in the Dashboard.
+  4. Run T4.5.2: the user clicks New → Blueprint → exit_archive, pastes the 2 Stripe values into Render's prompt (never into chat) and leaves `PUBLIC_BASE_URL` blank. Then set the Payment Link redirect and `PUBLIC_BASE_URL` to the real host, and run DEPLOY.md's first-deploy checks.
+  5. The first-deploy check 4 needs one export with the Harvest trial token on the live site. Ask for a separate yes before that step.
+
 ## Status in one paragraph
 Phases 0 and 1 are done. `exit-archive export --out DIR` reads `HARVEST_TOKEN` from the environment and writes a complete, checksummed zip from a Harvest account. The archive holds JSON + CSV for 14 resources plus invoice payments, receipts and invoice PDFs. On 2026-11-24 it passed its single user-approved live run against the trial account: counts matched, the receipt size and invoice PDF were verified, the manifest verified, and the token was absent from the zip. Every task went through the executor → tester → commit loop; T1.1 and T1.2 each needed one fix loop and every other task passed first time. Suite: 421 tests, 99.38 % coverage, ~100 s, ruff/mypy clean. Planned hours used: 12.5 of 28. Left: Phase 2, the offline `index.html` viewer (3 h); Phase 3, the web app (6.5 h); Phase 4, ship (6 h). 2026-11-25: Phase 2 done — T2.1 (viewer data bundle) and T2.2 (offline `index.html`, wired into the export) both passed first time; 513 tests, 99.44 %; e2e 16 passed in Chromium. T3.1 (job store, runner, cleanup, concurrent-safe redaction) passed after one fix loop; 607 tests. T3.2 (FastAPI web app: landing, token form, progress, download, privacy draft; payment seam fails closed) passed after one fix loop, which also fixed log redaction so it keeps `record.args` intact (uvicorn access logs work); 750 tests. Phase 3 done 2026-11-25: T3.3 (Stripe Checkout Session verification, respx mocks only, Stripe key as a redacted `Secret`) passed first time; 889 tests. T4.1+T4.2 done: Dockerfile (pinned digests, non-root uid 10001, `$PORT`) and GitHub Actions CI (lint, types, tests, reveal grep, docker build + `/healthz` smoke), green on main. T4.3 hardening passed two independent tester runs and is committed as f3dc0bc: security headers, a 16 KB body limit, a POST /jobs rate limit keyed via `TRUSTED_PROXY_HOPS`, an Origin check, our own path-only access log, `Bearer%20` scrubbing and `Secret.__getstate__` returning None. Suite: 1050 passed / 3 xfailed, 98.89 %. 2026-11-26: T4.3a (A1, job-id-shaped runs masked anywhere in logged paths) passed first time as c039351; T4.4 + T4.5.1 (`docs/DEPLOY.md`, `render.yaml`) committed as 5a8a243, CI green. Suite: 1125 passed / 2 xfailed, 98.89 %. Planned hours used: 26.75 of 28.75. Next: T4.5.1a (deployer, repo only) makes `/data` writable by uid 10001 even on a root-owned disk mount, proven in CI; meanwhile the main session asks the user the four T4.5.2 questions (below); the user's yes then starts T4.5.2 (Render service + disk) once T4.5.1a is green. The user decided D1 = Render and D2 = Stripe Payment Link; the user wants to be asked before every deployment step (accounts, keys, money).
 
@@ -136,4 +165,4 @@ Phases 0 and 1 are done. `exit-archive export --out DIR` reads `HARVEST_TOKEN` f
 - `PUBLIC_BASE_URL`, `DATA_DIR`, `MAX_CONCURRENT_JOBS`, `PAYMENT_REQUIRED`, `TRUSTED_PROXY_HOPS`: config, not secret; all listed by name in `.env.example`. On Render, `STRIPE_*` and `PUBLIC_BASE_URL` are `sync: false` (entered in the dashboard).
 
 ## Last updated
-2026-11-26 (orchestrator review after T4.3a, T4.4 and T4.5.1). Last commit: 5a8a243 (DEPLOY.md + `render.yaml`, pushed; CI green). These doc edits (TODO.md, PLAN.md, HANDOVER.md) are uncommitted; the main session commits them with `docs: mark T4.3a, T4.4 and T4.5.1 done and pre-empt /data ownership`.
+2026-12-02 (main session, RESUME HERE added at the top). Last code commit: 7b6c82c (T4.5.1a, CI green).
