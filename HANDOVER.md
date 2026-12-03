@@ -30,7 +30,10 @@
      - Payment Link `plink_1UiRBQRpECoNXQgI5uttIMpP`, at https://buy.stripe.com/test_cNi5kFbnIe7AaKLeqY9R600. Quantity is fixed at 1 and promotion codes are off. After payment it still shows Stripe's hosted confirmation; set the redirect once the Render host is known.
      - The CLI prints a hint line and a "▸ Running in" banner before its JSON, so strip everything before the first `{` before parsing.
      - Review item for the planner step: `StripeVerifier` checks paid + complete + livemode, but not the amount or which Payment Link was used. Harmless while the account sells one product.
-  3. The user creates the `rk_test_` key in the Dashboard.
+  3. DONE 2026-12-02: the user created and saved the restricted `rk_test_` key (Checkout Sessions: Read). Its value was never seen in chat. Not yet confirmed: whether the user rolled the old `sk_test_` key; remind them once.
+     - Checked in the code: a blank `PUBLIC_BASE_URL` is treated as unset (`_optional` strips the value and turns "" into None), so leaving it empty at the Blueprint prompt is safe.
+     - The user has the click-by-click Render steps: New → Blueprint → Soham-1827/exit_archive → name `exit-archive`, branch `main` → paste `rk_test_` and the Payment Link URL → `PUBLIC_BASE_URL` empty → Deploy Blueprint → wait for Live → send the service URL, never a key.
+     - The user may already have done this before the new session starts, so ask them for the URL first.
   4. Run T4.5.2: the user clicks New → Blueprint → exit_archive, pastes the 2 Stripe values into Render's prompt (never into chat) and leaves `PUBLIC_BASE_URL` blank. Then set the Payment Link redirect and `PUBLIC_BASE_URL` to the real host, and run DEPLOY.md's first-deploy checks.
   5. The first-deploy check 4 needs one export with the Harvest trial token on the live site. Ask for a separate yes before that step.
 
