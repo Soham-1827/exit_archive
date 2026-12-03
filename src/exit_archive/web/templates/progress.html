@@ -2,8 +2,18 @@
 {% block refresh %}{% if job.status in ("queued", "running") %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
 {% block title %}Your export - Exit Archive{% endblock %}
 {% block main %}
-<section class="panel" aria-labelledby="job-heading">
+<section class="panel narrow" aria-labelledby="job-heading">
   <h1 id="job-heading">Your export</h1>
+  {% if steps %}
+  <ol class="progress-steps" aria-label="Export steps">
+    {% for step in steps %}
+    <li class="pstep pstep-{{ step.state }}"{% if step.state == "current" %} aria-current="step"{% endif %}>
+      <span class="badge" aria-hidden="true">{{ loop.index }}</span>
+      <span class="pstep-text">{{ step.label }}<span class="vh">: {% if step.state == "done" %}done{% elif step.state == "current" %}in progress{% elif step.state == "failed" %}Failed{% else %}not started{% endif %}</span></span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
   {% if job.status == "queued" %}
   <p role="status" class="status">Waiting to start. This page refreshes by itself.</p>
   {% elif job.status == "running" %}

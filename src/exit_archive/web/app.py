@@ -44,6 +44,7 @@ from exit_archive.web.security import (
     SecurityHeadersMiddleware,
 )
 from exit_archive.web.settings import Settings
+from exit_archive.web.steps import progress_steps
 
 __all__ = ["PaymentVerifier", "app", "create_app"]
 
@@ -282,7 +283,13 @@ def create_app(
         if job is None:
             raise HTTPException(404)
         expires = job.expires_at[:10] if job.expires_at else None
-        return page(request, "progress.html", job=job, expires=expires)
+        return page(
+            request,
+            "progress.html",
+            job=job,
+            expires=expires,
+            steps=progress_steps(job.status, job.stage),
+        )
 
     @app.get("/jobs/{job_id}/download")
     async def download(request: Request, job_id: str) -> Response:

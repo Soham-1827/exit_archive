@@ -1,37 +1,66 @@
 {% extends "base.html" %}
 {% block title %}Exit Archive: keep every Harvest record{% endblock %}
 {% block main %}
-<section class="hero" aria-labelledby="hero-heading">
-  <p class="eyebrow">For Harvest accounts that are closing</p>
-  <h1 id="hero-heading">Every record you ever made, in one archive you can keep.</h1>
-  <p class="lede">Paste a Harvest personal access token. We read your account once, build the archive, and hand you a zip file that opens offline.</p>
-  <div class="cta">
-    {% if buy_url %}
-    <a class="button" href="{{ buy_url }}">Buy the export, $49</a>
-    {% else %}
-    <p class="note" role="status">Purchase is not open yet. Please check back soon.</p>
-    {% endif %}
-    <p class="price-note">One account, one payment of $49. No subscription.</p>
-  </div>
+<div class="hero-grid">
+  <section class="hero" aria-labelledby="hero-heading">
+    <p class="eyebrow">For Harvest accounts that are closing</p>
+    <h1 id="hero-heading">Leaving Harvest? Take every record with you.</h1>
+    <p class="lede">Paste a Harvest token and get one zip file: your time entries, clients, projects, expenses, invoices and estimates, with the receipts and PDFs. It opens offline.</p>
+    <div class="cta">
+      {% if buy_url %}
+      <a class="button" href="{{ buy_url }}">Get my archive - $49</a>
+      {% else %}
+      <p class="note" role="status">Purchase is not open yet. Please check back soon.</p>
+      {% endif %}
+      <p class="price-note">One payment of $49 for one Harvest account. No subscription.</p>
+    </div>
+  </section>
+
+  <section class="tree-card" aria-labelledby="inside-heading">
+    <h2 id="inside-heading">Inside your archive</h2>
+    <p class="hint">One zip. These are the files and folders in it.</p>
+    <ul class="tree">
+      <li class="tree-file"><code>index.html</code> <span>Open this. It works offline.</span></li>
+      <li class="tree-dir"><code>data/</code>
+        <ul>
+          <li class="tree-dir"><code>csv/</code> <span>One spreadsheet file per kind of record.</span></li>
+          <li class="tree-dir"><code>json/</code> <span>The full records, as Harvest holds them.</span></li>
+        </ul>
+      </li>
+      <li class="tree-dir"><code>receipts/</code> <span>The files attached to your expenses.</span></li>
+      <li class="tree-dir"><code>invoices/</code> <span>One PDF per invoice.</span></li>
+      <li class="tree-dir"><code>estimates/</code> <span>One PDF per estimate.</span></li>
+      <li class="tree-file"><code>MANIFEST.json</code> <span>Counts and a SHA-256 for each file. It lists any file we could not fetch.</span></li>
+      <li class="tree-file"><code>README.txt</code> <span>A short guide to the folders.</span></li>
+    </ul>
+  </section>
+</div>
+
+<section class="steps-band" aria-labelledby="how-heading">
+  <h2 id="how-heading">How it works</h2>
+  <ol class="how">
+    <li><span class="badge" aria-hidden="true">1</span><span><strong>Pay $49</strong> <span class="sub">One payment, no subscription.</span></span></li>
+    <li><span class="badge" aria-hidden="true">2</span><span><strong>Paste your Harvest token</strong> <span class="sub">It stays in memory.</span></span></li>
+    <li><span class="badge" aria-hidden="true">3</span><span><strong>Download your zip</strong> <span class="sub">Large accounts can take several minutes.</span></span></li>
+  </ol>
 </section>
 
-<section class="panel" aria-labelledby="get-heading">
-  <h2 id="get-heading">What you get</h2>
-  <ul class="ledger">
-    <li><strong>Records</strong> <span>Clients, projects, tasks, time entries, expenses, invoices and estimates as CSV and JSON.</span></li>
-    <li><strong>Receipts</strong> <span>The original image or PDF attached to every expense.</span></li>
-    <li><strong>Invoice and estimate PDFs</strong> <span>One PDF for each document, as your clients saw it.</span></li>
-    <li><strong>Offline viewer</strong> <span>Open <code>index.html</code> to browse and search everything. No internet needed.</span></li>
-    <li><strong>Checksummed manifest</strong> <span>A <code>MANIFEST.json</code> with counts and a SHA-256 for every file, so you can verify the archive is complete.</span></li>
-  </ul>
-</section>
+<div class="lower">
+  <section class="panel" aria-labelledby="token-heading">
+    <h2 id="token-heading">Where do I find my Harvest token?</h2>
+    <details>
+      <summary>Show me the steps</summary>
+      {% include "_token_help.html" %}
+    </details>
+  </section>
 
-<section class="panel panel-quiet" aria-labelledby="privacy-heading">
-  <h2 id="privacy-heading">Privacy in short</h2>
-  <ul class="plain">
-    <li>Your token is used in memory for one export job only. It is never stored.</li>
-    <li>The finished archive is deleted after 7 days.</li>
-  </ul>
-  <p><a href="/privacy">Read the full privacy page</a></p>
-</section>
+  <section class="panel panel-teal" aria-labelledby="privacy-heading">
+    <h2 id="privacy-heading">Privacy in short</h2>
+    <ul class="plain">
+      <li>Your token is held in memory for your one export. It is never stored: not on disk, in logs, in a database or in the archive.</li>
+      <li>You can download the finished zip for 7 days. Then it is deleted.</li>
+    </ul>
+    <p><a href="/privacy">Read the full privacy page</a></p>
+  </section>
+</div>
 {% endblock %}

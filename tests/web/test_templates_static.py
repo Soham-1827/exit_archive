@@ -35,7 +35,8 @@ def test_css_has_no_external_loads() -> None:
     assert "@import" not in css
     assert "http://" not in css
     assert "https://" not in css
-    assert "url(" not in css
+    urls = re.findall(r"url\([^)]*\)", css)
+    assert all(re.fullmatch(r'url\("/static/fonts/[a-z0-9-]+\.woff2"\)', u) for u in urls)
     assert "prefers-color-scheme: dark" in css
 
 
