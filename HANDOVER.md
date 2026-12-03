@@ -1,7 +1,7 @@
 # HANDOVER
 
 ## Status in one paragraph
-Phases 0-3 are done and Phase 4 is nearly done. `exit-archive export` (CLI) and the FastAPI web app (pay → paste token → progress → download, archive deleted after 7 days) are built, hardened (T4.3/T4.3a/T4.3b) and tested: 1156 passed, 98.91 %, ruff/mypy clean, CI green (run 47038842042 on dcdfe73). The app is **Live in Stripe test mode at https://exit-archive.onrender.com** (Render Blueprint, Starter + 10 GB disk, `oregon`, deploys on every push to `main` once CI is green). First-deploy checks 1-4 passed on 2026-12-02 (headers, http→https 301, `/healthz`, `/data` owned by 10001). The test Payment Link redirects to `/start?session_id=…` and allows only card + link; a 4242 test purchase reached the token page. On 2026-12-03 the user asked for a friendlier, less "AI-made" design and chose "Warm & friendly"; that is **T4.7** (executor, 2 h), planned to run before the launch check **T4.6**, which still needs: `PUBLIC_BASE_URL` and `STRIPE_PAYMENT_LINK_ID` confirmed in Render, the user's yes for one export with the trial token on the live site, the rate-limit check, D5 and D6. Hours: planned 31.25 of a ~28 h budget (overruns accepted, last one the user's redesign), used ≈ 28.25 h.
+Phases 0-3 are done and Phase 4 is nearly done. `exit-archive export` (CLI) and the FastAPI web app (pay → paste token → progress → download, archive deleted after 7 days) are built, hardened (T4.3/T4.3a/T4.3b), redesigned (T4.7, "Warm & friendly", approved by the user) and tested: 1234 passed, 98.92 %, ruff/mypy clean, CI green (run 47048181260 on 51a31a0). The app is **live in Stripe test mode at https://exit-archive.onrender.com** (Render Blueprint, Starter + 10 GB disk, `oregon`, deploys on every push to `main` once CI is green); real buyers cannot pay yet. Next is **T4.8** (executor, 0.75 h): show the support email the user chose (D6) from the `SUPPORT_EMAIL` env var (set only in Render, never in the public repo) plus two copy fixes. Then **T4.6** launch check. Nothing is posted publicly until the **Launch gate** in TODO.md is fully checked (T4.6, D5 privacy approval, D8 refund policy, Stripe activation and the live-mode switch). Hours: planned 32 of a ~28 h budget (overruns accepted), used ≈ 30.25 h.
 
 ## What exists
 - `CLAUDE.md`, `docs/BRIEF.md`, `.claude/agents/*.md`, `.claude/commands/pipeline.md` — project rules, brief, agent roles, `/pipeline` loop
@@ -86,23 +86,26 @@ Phases 0-3 are done and Phase 4 is nearly done. `exit-archive export` (CLI) and 
 - Stripe review 2026-12-02 (PLAN.md decision log): F1 pin the verifier to our Payment Link (T4.3b; id in `render.yaml` as a plain value, not secret, applied on every Blueprint sync); F2 immediate-only payment methods on the link, set together with the redirect (needs the user's yes); F3 no webhooks, accepted risk (a buyer who pays but loses the redirect gets help via the D6 support email; the session id stays usable until a job exists).
 - 2026-12-02, with the user's yes: the test Payment Link redirects to `https://exit-archive.onrender.com/start?session_id={CHECKOUT_SESSION_ID}` and has `payment_method_types = [card, link]` (F2 done).
 - 2026-12-03, user: redesign the pages in the "Warm & friendly" direction (cream, coral primary button, deep teal accents, rounded cards, rounded type, how-it-works strip, archive layout block, token guide, progress steps). T4.7; design brief and the only allowed copy claims in PLAN.md §10. One self-hosted OFL font (system rounded fonts exist only on Apple), no JS, contrast tested on the CSS tokens. The user approves screenshots before the commit, because a push deploys.
+- 2026-12-03: T4.7 shipped (51a31a0) after the user approved the screenshots. D6 decided by the user; the address lives only in Render → Environment as `SUPPORT_EMAIL` (`sync: false`), because the GitHub repo is public and git history is scraped. D8 refund policy added as a launch blocker. Launch gate recorded in TODO.md.
 - Full list with reasons: PLAN.md §6, §10 and the decision log.
 
 ## Open decisions for the user
 - **D1 Hosting — Render, Live** since 2026-12-02. **D2 Payments — Stripe Payment Link at $49**, test mode; live switch steps in TODO.md → Blocked → D2 step 6. **D7 = A** (test mode first; keep the URL unannounced until T4.6 passes).
 - **T4.6 asks (one message to the user):** (1) confirm `PUBLIC_BASE_URL` = `https://exit-archive.onrender.com` in Render → Environment; (2) confirm `STRIPE_PAYMENT_LINK_ID` is listed there and Render → Events shows the dcdfe73 deploy live; (3) yes or no to one export with the trial token on the live site (T4.6.1); (4) yes or no to the rate-limit check from two networks (T4.6.1a, POSTs only, no export).
-- **T4.7 look:** the user approves the screenshots before the redesign is committed and deployed. Also ask the user to open `id.getharvest.com/developers` once while signed in and confirm it shows "Create new personal access token" (the copy uses that address).
+- **T4.7 look:** approved and live (2026-12-03). Still ask the user to open `id.getharvest.com/developers` once while signed in and confirm it shows "Create new personal access token" (the copy uses that address).
 - **Roll the `sk_test_` key:** pasted into a chat transcript on 2026-12-02 (never written anywhere). Remind once; not yet confirmed.
-- **D6 Support contact:** the error and privacy pages have no support email yet; it becomes `SUPPORT_EMAIL`. Needed before launch.
+- **D6 Support contact: DECIDED** (2026-12-03). After the T4.8 push (or before; either order works, unset just hides the line), the user adds `SUPPORT_EMAIL` in Render → Environment. Render does not prompt for a new `sync: false` key on an existing Blueprint.
+- **D8 Refund policy (new, blocks launch):** recommendation: full refund on request within 14 days if the export fails or the buyer is not satisfied, by hand in the Stripe Dashboard; one sentence on the price line and on `/privacy`. Needs the user's wording and yes; becomes a small copy task.
+- **Stripe live mode (blocks launch):** activate the Stripe account (the user's paperwork), then D2 step 6 (TODO.md → Blocked).
 - **D5 Privacy page wording:** approve before launch (DRAFT note stays until then; T4.7 does not change the wording).
 - **D3 Domain**: optional (~$12/yr). **D4 Tokens that see several accounts**: I recommend an optional Account ID field that fails with the account list when ambiguous (the form and CLI already do this).
 - **Estimate PDF live check**: unverified, the trial account has no estimates. Add one estimate, then OK one more live run.
 - **Trial token**: keep it until T4.6.1, then revoke it in Harvest → Developers.
 
 ## Next 3 tasks
-1. **T4.7 Warm & friendly redesign (executor, 2 h)** → tester → the main session shows the user the screenshots → commit `feat: warm and friendly redesign of the web pages` → push (deploys) → check the font URL and the six headers on the live site. Dispatch text: the orchestrator's last DISPATCH block; spec in TODO.md T4.7 and PLAN.md §10.
-2. **In parallel, the user (no code):** the four T4.6 asks under Open decisions, the Harvest Developers address check, the `sk_test_` roll, D5, D6.
-3. **T4.6 Launch readiness (deployer guides, user's yes per step)** after T4.7 is live: T4.6.0 confirmations, T4.6.1 buy + export + verify (also proves a job lands in `/data/archives`), T4.6.1a rate-limit keying, T4.6.2 `docs/LAUNCH.md`.
+1. **T4.8 Support email + copy fixes (executor, 0.75 h)** → tester → commit `feat: show the support email from SUPPORT_EMAIL and soften archive copy` → push (deploys) → the user adds `SUPPORT_EMAIL` in Render → Environment → check `/privacy` has ≥ 2 `href="mailto:` and `/` keeps the six headers (count only; do not print the address).
+2. **In parallel, the user (no code):** the T4.6 asks under Open decisions (PUBLIC_BASE_URL, STRIPE_PAYMENT_LINK_ID, yes for the live export, yes for the rate-limit check), the Harvest Developers page wording, the `sk_test_` roll, D5 approval, D8 refund policy, start Stripe account activation (it can take days).
+3. **T4.6 Launch readiness (deployer guides, user's yes per step)** after T4.8 is live; then the Launch gate (TODO.md) and only then public posting (see "Launch channels" in Gotchas).
 
 ## Gotchas
 - **Agent rules**
@@ -136,11 +139,13 @@ Phases 0-3 are done and Phase 4 is nearly done. `exit-archive export` (CLI) and 
 - **Tests**
   - `pytest -m live` alone switches the coverage gate off on purpose (it prints ~33 %); any other marker expression keeps the 80 % gate.
   - `tests/__init__.py` exists so tests can import from `tests.conftest` and `tests.test_exporter`.
+- **Launch channels (after the Launch gate only; the user asked 2026-12-03).** Where the buyers already are: (1) the Hacker News "RIP, Harvest" thread and a later "Show HN" (the product is paid; say so plainly, give the privacy facts, answer questions yourself); (2) the replacement tools launched in that thread and other Harvest alternatives: offer their founders a link-swap or a discount code for their switchers, since none of them imports Harvest history (highest-leverage channel); (3) freelancer and agency communities (r/freelance, r/Entrepreneur, r/agency, Indie Hackers, design/consulting Slack and Discord groups), following each community's self-promotion rules; (4) a plain "How to export everything from Harvest" guide page that answers the search query and links to the tool. Do not cold-email Harvest customers or scrape lists. No posting while Stripe is in test mode: buyers would hit a test checkout.
 
 ## Secrets and where they live
 - `HARVEST_TOKEN`, `HARVEST_ACCOUNT_ID`: the developer trial account, in `~/.harvest_test` outside the repo, mode 600.
 - `STRIPE_SECRET_KEY` (restricted `rk_test_` key, Checkout Sessions: Read): only in the Render service environment (`sync: false`), pasted by the user. `STRIPE_PAYMENT_LINK_URL`: config, `sync: false` on Render. `STRIPE_PAYMENT_LINK_ID`: config, plain value in `render.yaml` (test link `plink_1UiRBQRpECoNXQgI5uttIMpP`; not secret).
 - `PUBLIC_BASE_URL` (should be `https://exit-archive.onrender.com`; `sync: false`, not yet confirmed set), `DATA_DIR`, `MAX_CONCURRENT_JOBS`, `PAYMENT_REQUIRED`, `TRUSTED_PROXY_HOPS`: config, not secret; all listed by name in `.env.example`.
+- `SUPPORT_EMAIL` (T4.8, D6): config, not secret, shown on the site; set only in Render → Environment (`sync: false`) so the personal address is not committed to the public repo. Never write the value into any repo file, test or report.
 
 ## Last updated
-2026-12-03 (orchestrator review: T4.3b and T4.5.2 marked done, deploy facts folded in, T4.7 redesign planned). Last code commit and last commit: dcdfe73 (T4.3b, CI run 47038842042 green); this docs update is uncommitted until the main session commits it.
+2026-12-03 (orchestrator review: T4.7 marked done, D6 ruled (`sync: false`), T4.8 planned, D8 and the Launch gate added). Last code commit and last commit: 51a31a0 (T4.7, CI run 47048181260 green); this docs update is uncommitted until the main session commits it with T4.8 or on its own.
