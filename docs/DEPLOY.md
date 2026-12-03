@@ -13,6 +13,7 @@ No customer Harvest token is ever stored. Nothing in this guide needs one on the
 | `PAYMENT_REQUIRED` | `true` or `false`, exactly. `true` makes `/start` require a paid Stripe Checkout session. Unset means `true`. Use `false` only for local runs. | Optional | `true` | no |
 | `STRIPE_SECRET_KEY` | Restricted key (`rk_...`) with only Checkout Sessions: Read. A publishable `pk_` key is rejected. | Required when `PAYMENT_REQUIRED=true` | none | **yes** |
 | `STRIPE_PAYMENT_LINK_URL` | The Stripe Payment Link buyers are sent to. Must be `https`. | Required when `PAYMENT_REQUIRED=true` | none | no |
+| `STRIPE_PAYMENT_LINK_ID` | The id (`plink_...`) of that Payment Link. Only paid sessions created by this link are accepted. Not secret. | Required when `PAYMENT_REQUIRED=true` | none (`render.yaml` sets the test-mode id) | no |
 | `PUBLIC_BASE_URL` | The site's own origin, used by the POST Origin check. See below. | Optional | unset (the request `Host` header is used) | no |
 | `TRUSTED_PROXY_HOPS` | Number of proxies in front of the app whose `X-Forwarded-For` entry is trusted, counted from the right. Whole number 0 to 3. See below. | Optional | `0` (the socket peer) | no |
 | `PORT` | Port uvicorn listens on. Read by the Docker `CMD`, not by the app. Hosts such as Render inject it. | Optional | `8000` | no |
@@ -61,6 +62,10 @@ Open `http://localhost:8000/`. `curl http://localhost:8000/healthz` returns 200.
 
 Rotate immediately if a key may have been exposed.
 
+## Switch to live Stripe
+
+Change all three together, in one step: the `rk_live_` restricted key (`STRIPE_SECRET_KEY`, Render Environment tab), the live Payment Link URL (`STRIPE_PAYMENT_LINK_URL`), and the live Payment Link's `plink_` id (`STRIPE_PAYMENT_LINK_ID`, committed in `render.yaml`; a plain value, so it applies on the next Blueprint sync). The id must be committed with the key and URL change: if it still names the test link, every real buyer is rejected, and this cannot be detected at startup. After the switch, make one real purchase and check it reaches `/start`.
+
 ## Read the logs
 
 On Render: service, Logs. The app writes one line per request through the `exit_archive.access` logger:
@@ -104,6 +109,8 @@ Before you start, read "D7: Stripe values first" below.
    - `PUBLIC_BASE_URL`: leave empty for now (the host is not known yet), or enter `https://exit-archive.onrender.com` if the dashboard shows exactly that name is free. Set it once the real host is known, as exactly `https://<host>`.
 5. Confirm the region (the default is `oregon`; to change it, uncomment `region:` in `render.yaml` and commit before this step, since it cannot change later) and click **Apply** / **Deploy Blueprint**.
 6. Note the service URL (`https://<name>.onrender.com`). It is `<host>` below.
+
+`STRIPE_PAYMENT_LINK_ID` is not prompted for: the Blueprint sets it as a plain value, applied on every sync. After the first deploy, open the service's Environment tab and check that `STRIPE_PAYMENT_LINK_ID` is listed with the `plink_` id of your test Payment Link. If Blueprint auto-sync is off and it is missing, add it there by hand (Add Environment Variable) and redeploy.
 
 Render ignores `sync: false` variables on later Blueprint updates, so to change those values use the service's Environment tab.
 

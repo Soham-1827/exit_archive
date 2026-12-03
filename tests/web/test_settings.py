@@ -16,6 +16,7 @@ def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
 _PAID = {
     "STRIPE_SECRET_KEY": "rk_test_FAKEFAKE",
     "STRIPE_PAYMENT_LINK_URL": "https://buy.stripe.com/test_FAKE",
+    "STRIPE_PAYMENT_LINK_ID": "plink_FAKE123",
 }
 
 
@@ -54,6 +55,7 @@ def test_secret_key_hidden_in_repr(tmp_path: Path) -> None:
             tmp_path,
             STRIPE_SECRET_KEY="sk_test_hidden",  # noqa: S106
             STRIPE_PAYMENT_LINK_URL="https://buy.stripe.com/test_FAKE",
+            STRIPE_PAYMENT_LINK_ID="plink_FAKE123",
         )
     )
     assert "sk_test_hidden" not in repr(s)

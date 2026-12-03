@@ -149,7 +149,11 @@ def create_app(
             verifier = payments
             if cfg.payment_required and verifier is None and cfg.stripe_secret_key is not None:
                 stripe_client = httpx.AsyncClient(follow_redirects=False)
-                verifier = StripeVerifier(cfg.stripe_secret_key, stripe_client)
+                verifier = StripeVerifier(
+                    cfg.stripe_secret_key,
+                    stripe_client,
+                    payment_link_id=cfg.stripe_payment_link_id or "",
+                )
             (cfg.data_dir / ARCHIVES_DIR).mkdir(parents=True, exist_ok=True)
             store = JobStore(cfg.data_dir / "jobs.sqlite3")
             runner = JobRunner(store, cfg.data_dir, cfg.max_concurrent_jobs, export=export)

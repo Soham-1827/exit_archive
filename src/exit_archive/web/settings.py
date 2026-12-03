@@ -12,6 +12,7 @@ __all__ = ["Settings", "SettingsError"]
 
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 MIN_JOBS, MAX_JOBS, DEFAULT_JOBS = 1, 8, 2
+_LINK_ID = re.compile(r"plink_[A-Za-z0-9]{1,250}")
 _STRIPE_KEY = re.compile(r"(sk|rk)_(test|live)_[A-Za-z0-9]+")
 
 
@@ -90,6 +91,17 @@ def _stripe_key(environ: Mapping[str, str], required: bool) -> Secret | None:
     return Secret(value)
 
 
+def _link_id(environ: Mapping[str, str], required: bool) -> str | None:
+    value = _optional(environ, "STRIPE_PAYMENT_LINK_ID")
+    if value is None:
+        if required:
+            raise _bad("STRIPE_PAYMENT_LINK_ID", "is required when PAYMENT_REQUIRED is true")
+        return None
+    if not _LINK_ID.fullmatch(value):
+        raise _bad("STRIPE_PAYMENT_LINK_ID", "must be a Stripe Payment Link id")
+    return value
+
+
 def _base_url(environ: Mapping[str, str]) -> str | None:
     value = _optional(environ, "PUBLIC_BASE_URL")
     if value is None:
@@ -106,6 +118,7 @@ class Settings:
     max_concurrent_jobs: int = DEFAULT_JOBS
     payment_required: bool = True
     stripe_payment_link_url: str | None = None
+    stripe_payment_link_id: str | None = None
     public_base_url: str | None = None
     stripe_secret_key: Secret | None = field(default=None, repr=False)
     trusted_proxy_hops: int = 0  # entries from the right of X-Forwarded-For our proxy appended
@@ -124,11 +137,13 @@ class Settings:
         key = _stripe_key(environ, required)  # Stripe variables last, so older errors keep priority
         if required and link is None:
             raise _bad("STRIPE_PAYMENT_LINK_URL", "is required when PAYMENT_REQUIRED is true")
+        link_id = _link_id(environ, required)
         return cls(
             data_dir=Path(data_dir),
             max_concurrent_jobs=jobs,
             payment_required=required,
             stripe_payment_link_url=link,
+            stripe_payment_link_id=link_id,
             public_base_url=base_url,
             stripe_secret_key=key,
             trusted_proxy_hops=hops,

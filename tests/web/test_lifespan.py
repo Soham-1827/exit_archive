@@ -20,6 +20,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "MAX_CONCURRENT_JOBS",
         "PAYMENT_REQUIRED",
         "STRIPE_PAYMENT_LINK_URL",
+        "STRIPE_PAYMENT_LINK_ID",
         "PUBLIC_BASE_URL",
         "STRIPE_SECRET_KEY",
     ):

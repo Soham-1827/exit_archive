@@ -19,10 +19,18 @@ from exit_archive.web.payments import (
 KEY = "rk_test_FAKEFAKE"
 SID = "cs_test_a1B2c3"
 URL = f"https://api.stripe.com/v1/checkout/sessions/{SID}"
+PLINK = "plink_FAKE123"
 
 
 def _body(**over: Any) -> dict[str, Any]:
-    return {"id": SID, "payment_status": "paid", "status": "complete", "livemode": False, **over}
+    return {
+        "id": SID,
+        "payment_status": "paid",
+        "status": "complete",
+        "livemode": False,
+        "payment_link": PLINK,
+        **over,
+    }
 
 
 @pytest.fixture
@@ -34,7 +42,7 @@ def mock() -> Any:
 @pytest.fixture
 async def verifier() -> AsyncIterator[StripeVerifier]:
     async with httpx.AsyncClient() as client:
-        yield StripeVerifier(Secret(KEY), client)
+        yield StripeVerifier(Secret(KEY), client, payment_link_id=PLINK)
 
 
 async def test_paid_and_request_shape(mock: Any, verifier: StripeVerifier) -> None:
@@ -94,7 +102,7 @@ async def test_max_length_id_is_accepted(mock: Any, verifier: StripeVerifier) ->
 async def test_mode_mismatch_makes_no_call(mock: Any, verifier: StripeVerifier) -> None:
     assert await verifier.verify("cs_live_abc") is False
     async with httpx.AsyncClient() as client:
-        live = StripeVerifier(Secret("sk_live_FAKE"), client)
+        live = StripeVerifier(Secret("sk_live_FAKE"), client, payment_link_id=PLINK)
         assert await live.verify(SID) is False
     assert mock.calls.call_count == 0
 
@@ -104,7 +112,7 @@ async def test_live_key_live_session(mock: Any) -> None:
         200, json=_body(livemode=True)
     )
     async with httpx.AsyncClient() as client:
-        v = StripeVerifier(Secret("sk_live_FAKE"), client)
+        v = StripeVerifier(Secret("sk_live_FAKE"), client, payment_link_id=PLINK)
         assert await v.verify("cs_live_x") is True
         mock.get("https://api.stripe.com/v1/checkout/sessions/cs_live_y").respond(
             200, json=_body(livemode=False)
@@ -176,4 +184,4 @@ async def test_no_info_logs_even_on_success(
 
 def test_non_stripe_key_is_rejected_at_construction() -> None:
     with pytest.raises(ValueError, match="Stripe"):
-        StripeVerifier(Secret("pk_test_FAKE"), httpx.AsyncClient())
+        StripeVerifier(Secret("pk_test_FAKE"), httpx.AsyncClient(), payment_link_id=PLINK)

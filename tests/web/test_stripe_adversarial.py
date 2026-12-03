@@ -26,7 +26,13 @@ from tests.web.helpers import TOKEN, RecordingExport, post_job, wait_idle
 KEY = "rk_test_FAKEKEYSECRET99"
 SID = "cs_test_a1B2c3"
 URL = f"https://api.stripe.com/v1/checkout/sessions/{SID}"
-PAID = {"payment_status": "paid", "status": "complete", "livemode": False}
+PLINK = "plink_FAKE123"
+PAID = {
+    "payment_status": "paid",
+    "status": "complete",
+    "livemode": False,
+    "payment_link": PLINK,
+}
 
 
 @pytest.fixture
@@ -40,6 +46,7 @@ def _client(tmp_path: Path, key: str | None = KEY, **kw: Any) -> TestClient:
         data_dir=tmp_path,
         payment_required=True,
         stripe_payment_link_url="https://buy.stripe.com/test_FAKE",
+        stripe_payment_link_id=PLINK,
         stripe_secret_key=Secret(key) if key else None,
     )
     app = create_app(settings, export=RecordingExport(), **kw)
@@ -68,7 +75,7 @@ def _client(tmp_path: Path, key: str | None = KEY, **kw: Any) -> TestClient:
 )
 async def test_session_id_injection_never_reaches_network(stripe: Any, sid: str) -> None:
     async with httpx.AsyncClient() as c:
-        v = StripeVerifier(Secret(KEY), c)
+        v = StripeVerifier(Secret(KEY), c, payment_link_id=PLINK)
         with pytest.raises(MalformedSessionError):
             await v.verify(sid)
     assert stripe.calls.call_count == 0
@@ -92,8 +99,13 @@ def test_routes_reject_injected_ids_with_no_calls(stripe: Any, tmp_path: Path, s
 )
 async def test_mode_mismatch_both_directions(stripe: Any, sid: str, livemode: bool, expect: str):
     async with httpx.AsyncClient() as c:
-        assert await StripeVerifier(Secret(KEY), c).verify(sid) is False
-        assert await StripeVerifier(Secret("sk_live_FAKE"), c).verify("cs_test_abc") is False
+        assert await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(sid) is False
+        assert (
+            await StripeVerifier(Secret("sk_live_FAKE"), c, payment_link_id=PLINK).verify(
+                "cs_test_abc"
+            )
+            is False
+        )
     assert stripe.calls.call_count == 0
 
 
@@ -102,8 +114,13 @@ async def test_livemode_must_match_key_mode(stripe: Any) -> None:
     stripe.get(live).respond(200, json={**PAID, "livemode": False})
     stripe.get(URL).respond(200, json={**PAID, "livemode": True})
     async with httpx.AsyncClient() as c:
-        assert await StripeVerifier(Secret("sk_live_FAKE"), c).verify("cs_live_abc") is False
-        assert await StripeVerifier(Secret(KEY), c).verify(SID) is False
+        assert (
+            await StripeVerifier(Secret("sk_live_FAKE"), c, payment_link_id=PLINK).verify(
+                "cs_live_abc"
+            )
+            is False
+        )
+        assert await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(SID) is False
 
 
 @pytest.mark.parametrize(
@@ -122,7 +139,7 @@ async def test_livemode_must_match_key_mode(stripe: Any) -> None:
 async def test_odd_fields_fail_closed(stripe: Any, body: dict[str, Any]) -> None:
     stripe.get(URL).respond(200, json=body)
     async with httpx.AsyncClient() as c:
-        v = StripeVerifier(Secret(KEY), c)
+        v = StripeVerifier(Secret(KEY), c, payment_link_id=PLINK)
         with contextlib.suppress(PaymentProviderError):
             assert await v.verify(SID) is False
 
@@ -138,22 +155,22 @@ async def test_odd_fields_fail_closed(stripe: Any, body: dict[str, Any]) -> None
 async def test_not_paid_variants_false(stripe: Any, body: dict[str, Any]) -> None:
     stripe.get(URL).respond(200, json=body)
     async with httpx.AsyncClient() as c:
-        assert await StripeVerifier(Secret(KEY), c).verify(SID) is False
+        assert await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(SID) is False
 
 
 async def test_extra_fields_ok_and_array_and_huge_body(stripe: Any) -> None:
     stripe.get(URL).respond(200, json={**PAID, "extra": {"a": [1] * 1000}})
     async with httpx.AsyncClient() as c:
-        v = StripeVerifier(Secret(KEY), c)
+        v = StripeVerifier(Secret(KEY), c, payment_link_id=PLINK)
         assert await v.verify(SID) is True
     stripe.get(URL).respond(200, json=[PAID])
     async with httpx.AsyncClient() as c:
         with pytest.raises(PaymentProviderError):
-            await StripeVerifier(Secret(KEY), c).verify(SID)
+            await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(SID)
     stripe.get(URL).respond(200, content=b"x" * 20_000_000)
     async with httpx.AsyncClient() as c:
         with pytest.raises(PaymentProviderError):
-            await StripeVerifier(Secret(KEY), c).verify(SID)
+            await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(SID)
 
 
 @pytest.mark.parametrize("code", [301, 302, 303, 307, 308])
@@ -162,7 +179,7 @@ async def test_redirect_not_followed(stripe: Any, code: int) -> None:
     evil = stripe.get("https://evil.example/x").respond(200, json=PAID)
     async with httpx.AsyncClient() as c:  # note: default client would not follow either
         with pytest.raises(PaymentProviderError):
-            await StripeVerifier(Secret(KEY), c).verify(SID)
+            await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(SID)
     assert not evil.called
 
 
@@ -171,7 +188,7 @@ async def test_redirect_not_followed_even_if_client_follows(stripe: Any) -> None
     evil = stripe.get("https://evil.example/x").respond(200, json=PAID)
     async with httpx.AsyncClient(follow_redirects=True) as c:
         with pytest.raises(PaymentProviderError):
-            await StripeVerifier(Secret(KEY), c).verify(SID)
+            await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(SID)
     assert not evil.called
 
 
@@ -199,7 +216,7 @@ async def test_exception_chain_has_no_key_or_sid(stripe: Any) -> None:
     stripe.get(URL).mock(side_effect=httpx.ConnectError(f"boom {KEY} {SID}"))
     async with httpx.AsyncClient() as c:
         with pytest.raises(PaymentProviderError) as ei:
-            await StripeVerifier(Secret(KEY), c).verify(SID)
+            await StripeVerifier(Secret(KEY), c, payment_link_id=PLINK).verify(SID)
     e: BaseException | None = ei.value
     while e is not None:
         assert KEY not in repr(e) and SID not in repr(e)
@@ -208,7 +225,7 @@ async def test_exception_chain_has_no_key_or_sid(stripe: Any) -> None:
 
 
 def test_verifier_repr_has_no_key() -> None:
-    v = StripeVerifier(Secret(KEY), httpx.AsyncClient())
+    v = StripeVerifier(Secret(KEY), httpx.AsyncClient(), payment_link_id=PLINK)
     assert KEY not in repr(v) and KEY not in str(v)
     assert KEY not in repr(vars(v)) and KEY not in repr(v._key)
 
@@ -284,6 +301,7 @@ def test_key_set_but_verifier_construction_fails_closed(
             data_dir=tmp_path,
             payment_required=True,
             stripe_payment_link_url="https://buy.stripe.com/x",
+            stripe_payment_link_id=PLINK,
             stripe_secret_key=Secret(KEY),
         ),
         export=RecordingExport(),

@@ -9,6 +9,7 @@ from exit_archive.web.settings import Settings, SettingsError
 
 KEY = "rk_test_FAKEFAKE"
 LINK = "https://buy.stripe.com/test_FAKE"
+PLINK = "plink_FAKE123"
 
 
 def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
@@ -21,7 +22,14 @@ def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
     ids=["sk-test", "sk-live", "rk-test", "rk-live"],
 )
 def test_valid_keys(tmp_path: Path, key: str) -> None:
-    s = Settings.from_env(_env(tmp_path, STRIPE_SECRET_KEY=key, STRIPE_PAYMENT_LINK_URL=LINK))
+    s = Settings.from_env(
+        _env(
+            tmp_path,
+            STRIPE_SECRET_KEY=key,
+            STRIPE_PAYMENT_LINK_URL=LINK,
+            STRIPE_PAYMENT_LINK_ID=PLINK,
+        )
+    )
     assert isinstance(s.stripe_secret_key, Secret)
     assert s.stripe_secret_key.reveal() == key
     assert key not in repr(s) + str(s)

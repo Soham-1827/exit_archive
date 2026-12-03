@@ -22,7 +22,13 @@ from tests.web.helpers import RecordingExport, post_job, wait_idle
 KEY = "rk_test_FAKEFAKE"
 SID = "cs_test_a1B2c3"
 URL = f"https://api.stripe.com/v1/checkout/sessions/{SID}"
-PAID = {"payment_status": "paid", "status": "complete", "livemode": False}
+PLINK = "plink_FAKE123"
+PAID = {
+    "payment_status": "paid",
+    "status": "complete",
+    "livemode": False,
+    "payment_link": PLINK,
+}
 
 
 @pytest.fixture
@@ -36,6 +42,7 @@ def _settings(tmp_path: Path, key: str | None = KEY) -> Settings:
         data_dir=tmp_path,
         payment_required=True,
         stripe_payment_link_url="https://buy.stripe.com/test_FAKE",
+        stripe_payment_link_id=PLINK,
         stripe_secret_key=Secret(key) if key else None,
     )
 

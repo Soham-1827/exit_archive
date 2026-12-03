@@ -23,6 +23,7 @@ __all__ = [
 
 _log = logging.getLogger(__name__)
 _SESSION_ID = re.compile(r"cs_(test|live)_[A-Za-z0-9]{1,250}")
+_LINK_ID = re.compile(r"plink_[A-Za-z0-9]{1,250}")
 _KEY_MODE = re.compile(r"(?:sk|rk)_(test|live)_")
 _BASE = "https://api.stripe.com/v1/checkout/sessions/"
 # connect + read + write + pool = 10 s at most; the wall-clock guard below enforces it too.
@@ -54,7 +55,12 @@ class AllowAllVerifier:
 class StripeVerifier:
     """Checks a Checkout Session with one read-only GET to Stripe."""
 
-    def __init__(self, secret_key: Secret, client: httpx.AsyncClient) -> None:
+    def __init__(
+        self, secret_key: Secret, client: httpx.AsyncClient, *, payment_link_id: str
+    ) -> None:
+        if _LINK_ID.fullmatch(payment_link_id) is None:
+            raise ValueError("not a Stripe Payment Link id")
+        self._link_id = payment_link_id
         match = _KEY_MODE.match(secret_key.reveal())
         if match is None:
             raise ValueError("not a Stripe secret or restricted key")
@@ -112,6 +118,18 @@ class StripeVerifier:
             or not isinstance(livemode, bool)
         ):
             raise PaymentProviderError("payment provider sent an unreadable answer")
-        return (
+        if not (
             payment_status == "paid" and status == "complete" and livemode is (self._mode == "live")
-        )
+        ):
+            return False
+        return self._from_our_link(body.get("payment_link"))
+
+    def _from_our_link(self, link: object) -> bool:
+        if link is None:
+            return False
+        if not isinstance(link, str):
+            raise PaymentProviderError("payment provider sent an unreadable answer")
+        if link != self._link_id:
+            _log.warning("paid checkout session belongs to a different payment link")
+            return False
+        return True

@@ -28,5 +28,9 @@ services:
         sync: false
       - key: STRIPE_PAYMENT_LINK_URL
         sync: false
+      # Not a secret. The id of the Stripe Payment Link above (test mode); sessions from any
+      # other link are refused. Change it together with the key and URL in the live switch.
+      - key: STRIPE_PAYMENT_LINK_ID
+        value: plink_1UiRBQRpECoNXQgI5uttIMpP
       - key: PUBLIC_BASE_URL
         sync: false
