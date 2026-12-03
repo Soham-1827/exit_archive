@@ -124,7 +124,10 @@ def create_app(
     templates = _templates()
 
     def page(request: Request, name: str, status: int = 200, **context: object) -> Response:
-        return templates.TemplateResponse(request, name, context, status_code=status)
+        cfg = getattr(request.app.state, "settings", None)
+        email = getattr(cfg, "support_email", None)
+        full = {**context, "support_email": email}
+        return templates.TemplateResponse(request, name, full, status_code=status)
 
     def error_page(request: Request, status: int, message: str | None = None) -> Response:
         text = message or _MESSAGES.get(status, _GENERIC)

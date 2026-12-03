@@ -4,6 +4,9 @@
 <section class="panel narrow" aria-labelledby="err-heading">
   <h1 id="err-heading">Error {{ code }}</h1>
   <p role="alert">{{ message }}</p>
+  {% if support_email %}
+  <p>If this keeps happening, email <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+  {% endif %}
   <p><a class="back" href="/">Back to the start</a></p>
 </section>
 {% endblock %}

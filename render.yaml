@@ -34,3 +34,6 @@ services:
         value: plink_1UiRBQRpECoNXQgI5uttIMpP
       - key: PUBLIC_BASE_URL
         sync: false
+      # Not a secret, but kept out of the public repo so scrapers cannot take it from git history.
+      - key: SUPPORT_EMAIL
+        sync: false

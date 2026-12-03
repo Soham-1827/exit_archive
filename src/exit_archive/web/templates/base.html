@@ -23,6 +23,9 @@
 <footer class="site-footer">
   <p>Exit Archive is an independent tool and is not affiliated with Harvest.</p>
   <p><a href="/privacy">How your token and data are handled</a></p>
+  {% if support_email %}
+  <p>Questions? Email <a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
+  {% endif %}
 </footer>
 </body>
 </html>

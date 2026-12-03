@@ -16,6 +16,7 @@ No customer Harvest token is ever stored. Nothing in this guide needs one on the
 | `STRIPE_PAYMENT_LINK_ID` | The id (`plink_...`) of that Payment Link. Only paid sessions created by this link are accepted. Not secret. | Required when `PAYMENT_REQUIRED=true` | none (`render.yaml` sets the test-mode id) | no |
 | `PUBLIC_BASE_URL` | The site's own origin, used by the POST Origin check. See below. | Optional | unset (the request `Host` header is used) | no |
 | `TRUSTED_PROXY_HOPS` | Number of proxies in front of the app whose `X-Forwarded-For` entry is trusted, counted from the right. Whole number 0 to 3. See below. | Optional | `0` (the socket peer) | no |
+| `SUPPORT_EMAIL` | Contact address shown in the footer, on error pages and on the privacy page. A plain address only. Set it in Render → Environment, not in `render.yaml`: the repo is public. | Optional | unset (no contact shown) | no |
 | `PORT` | Port uvicorn listens on. Read by the Docker `CMD`, not by the app. Hosts such as Render inject it. | Optional | `8000` | no |
 | `HARVEST_TOKEN` | The CLI's Harvest token. **CLI only, never set on the server.** | CLI only | none | **yes** |
 | `HARVEST_ACCOUNT_ID` | The CLI's Harvest account id. **CLI only, never set on the server.** | CLI only | none | no |

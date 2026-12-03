@@ -18,5 +18,9 @@
   <p>Payments are handled by Stripe. We receive a payment confirmation but never your card details.</p>
   <h2>Delete the token afterwards</h2>
   <p>When your export is done, delete the token in Harvest under Harvest ID, then Developers.</p>
+  {% if support_email %}
+  <h2>Contact</h2>
+  <p>Questions about your data or this page? Email <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+  {% endif %}
 </section>
 {% endblock %}

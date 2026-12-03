@@ -13,6 +13,9 @@ __all__ = ["Settings", "SettingsError"]
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 MIN_JOBS, MAX_JOBS, DEFAULT_JOBS = 1, 8, 2
 _LINK_ID = re.compile(r"plink_[A-Za-z0-9]{1,250}")
+_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+_EMAIL = re.compile(rf"[A-Za-z0-9._+-]{{1,64}}@(?:{_LABEL}\.)+[A-Za-z]{{2,63}}")
+_MAX_EMAIL = 254
 _STRIPE_KEY = re.compile(r"(sk|rk)_(test|live)_[A-Za-z0-9]+")
 
 
@@ -102,6 +105,14 @@ def _link_id(environ: Mapping[str, str], required: bool) -> str | None:
     return value
 
 
+def _support_email(environ: Mapping[str, str]) -> str | None:
+    """A plain address only, so nothing can reach the mailto: href beyond one recipient."""
+    value = _optional(environ, "SUPPORT_EMAIL")
+    if value is not None and (len(value) > _MAX_EMAIL or not _EMAIL.fullmatch(value)):
+        raise _bad("SUPPORT_EMAIL", "must be a plain email address")
+    return value
+
+
 def _base_url(environ: Mapping[str, str]) -> str | None:
     value = _optional(environ, "PUBLIC_BASE_URL")
     if value is None:
@@ -123,6 +134,7 @@ class Settings:
     stripe_secret_key: Secret | None = field(default=None, repr=False)
     trusted_proxy_hops: int = 0  # entries from the right of X-Forwarded-For our proxy appended
     jobs_rate_limit: int | None = None  # POST /jobs per 10 min per client; None = off
+    support_email: str | None = None  # shown on the pages when set
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> "Settings":
@@ -138,6 +150,7 @@ class Settings:
         if required and link is None:
             raise _bad("STRIPE_PAYMENT_LINK_URL", "is required when PAYMENT_REQUIRED is true")
         link_id = _link_id(environ, required)
+        support = _support_email(environ)  # last, so older errors keep priority
         return cls(
             data_dir=Path(data_dir),
             max_concurrent_jobs=jobs,
@@ -148,4 +161,5 @@ class Settings:
             stripe_secret_key=key,
             trusted_proxy_hops=hops,
             jobs_rate_limit=DEFAULT_JOBS_RATE_LIMIT,
+            support_email=support,
         )
