@@ -24,7 +24,12 @@
      - no webhooks, no customer accounts;
      - see `src/exit_archive/web/payments.py` and PLAN.md.
      Then review the existing integration against the plan and send any change through the pipeline. Do NOT build a second integration.
-  2. Make sure `stripe login` is complete. With the user's OK, create the test product ($49 one-off) and the Payment Link with the CLI, or the user does it in the Dashboard.
+  2. DONE 2026-12-02, with the user's OK and CLI login complete. These were made in the "Exit Archive sandbox" (acct_1UiNVFRpECoNXQgI, test mode):
+     - product `prod_Vjv0s4EFGxhtHU`
+     - price `price_1UiRB2RpECoNXQgIzWn1gGA3` ($49 USD, one-time)
+     - Payment Link `plink_1UiRBQRpECoNXQgI5uttIMpP`, at https://buy.stripe.com/test_cNi5kFbnIe7AaKLeqY9R600. Quantity is fixed at 1 and promotion codes are off. After payment it still shows Stripe's hosted confirmation; set the redirect once the Render host is known.
+     - The CLI prints a hint line and a "▸ Running in" banner before its JSON, so strip everything before the first `{` before parsing.
+     - Review item for the planner step: `StripeVerifier` checks paid + complete + livemode, but not the amount or which Payment Link was used. Harmless while the account sells one product.
   3. The user creates the `rk_test_` key in the Dashboard.
   4. Run T4.5.2: the user clicks New → Blueprint → exit_archive, pastes the 2 Stripe values into Render's prompt (never into chat) and leaves `PUBLIC_BASE_URL` blank. Then set the Payment Link redirect and `PUBLIC_BASE_URL` to the real host, and run DEPLOY.md's first-deploy checks.
   5. The first-deploy check 4 needs one export with the Harvest trial token on the live site. Ask for a separate yes before that step.
